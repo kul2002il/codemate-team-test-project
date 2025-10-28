@@ -19,6 +19,7 @@ class WithdrawController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated) {
+            /** @var UserFinances|null $userFinances */
             $userFinances = UserFinances::query()->find($validated['user_id']);
 
             if (!$userFinances) {
@@ -32,10 +33,10 @@ class WithdrawController extends Controller
             $userFinances->balance -= $validated['amount'];
             $userFinances->save();
 
-            $transaction = Transaction::create([
+            $transaction = Transaction::query()->create([
                 'user_id' => $validated['user_id'],
                 'amount'  => -$validated['amount'],
-                'status'  => 'withdraw',
+                'status'  => Transaction::STATUS_WITHDRAW,
                 'comment' => $validated['comment'],
             ]);
 

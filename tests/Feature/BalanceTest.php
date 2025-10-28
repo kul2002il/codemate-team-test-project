@@ -17,7 +17,7 @@ class BalanceTest extends TestCase
         $response = $this->getJson("/api/balance/{$user->id}");
 
         $response->assertStatus(200)
-            ->assertJson([
+            ->assertExactJson([
                 'user_id' => $user->id,
                 'balance' => 350.00,
             ]);
@@ -28,6 +28,6 @@ class BalanceTest extends TestCase
         $response = $this->getJson('/api/balance/999');
 
         $response->assertStatus(404)
-            ->assertJson(['error' => 'User not found']);
+            ->assertExactJson(['error' => 'User not found']);
     }
 }

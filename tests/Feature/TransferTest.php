@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\UserFinances;
 use Database\Factories\UserFinancesFactory;
 use Tests\TestCase;
 
@@ -25,8 +24,10 @@ class TransferTest extends TestCase
                 'from_user_balance',
                 'to_user_balance',
             ])
-            ->assertJson([
+            ->assertExactJson([
+                'from_user_id'      => $fromUser->id,
                 'from_user_balance' => 850.00,
+                'to_user_id'        => $toUser->id,
                 'to_user_balance'   => 650.00,
             ]);
     }
@@ -44,8 +45,10 @@ class TransferTest extends TestCase
 
         $response->assertStatus(200);
 
-        $toUser = UserFinances::find(999);
-        $this->assertEquals(150.00, $toUser->balance);
+        $this->assertDatabaseHas('user_finances', [
+            'id'      => 999,
+            'balance' => 150,
+        ]);
     }
 
     public function test_transfer_insufficient_funds(): void
@@ -61,7 +64,7 @@ class TransferTest extends TestCase
         ]);
 
         $response->assertStatus(409)
-            ->assertJson(['error' => 'Insufficient funds']);
+            ->assertExactJson(['error' => 'Insufficient funds']);
     }
 
     public function test_transfer_from_user_not_found(): void
@@ -76,7 +79,7 @@ class TransferTest extends TestCase
         ]);
 
         $response->assertStatus(404)
-            ->assertJson(['error' => 'From user not found']);
+            ->assertExactJson(['error' => 'From user not found']);
     }
 
     public function test_transfer_same_user(): void
@@ -91,7 +94,12 @@ class TransferTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonStructure(['errors']);
+            ->assertExactJson([
+                'message' => 'The to user id field and from user id must be different.',
+                'errors'  => [
+                    'to_user_id' => ['The to user id field and from user id must be different.'],
+                ],
+            ]);
     }
 
     public function test_transfer_validation_error(): void
@@ -104,7 +112,18 @@ class TransferTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonStructure(['errors']);
+            ->assertExactJson([
+                'message' => 'The from user id field must be at least 1. (and 4 more errors)',
+                'errors'  => [
+                    'from_user_id' => ['The from user id field must be at least 1.'],
+                    'to_user_id'   => [
+                        'The to user id field must be at least 1.',
+                        'The to user id field and from user id must be different.'
+                    ],
+                    'amount'  => ['The amount field must be at least 0.01.'],
+                    'comment' => ['The comment field is required.'],
+                ],
+            ]);
     }
 
     public function test_transfer_validation_error_if_amount_have_more_then_two_decimal_places(): void
@@ -120,6 +139,11 @@ class TransferTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonStructure(['errors']);
+            ->assertExactJson([
+                'message' => 'The amount field format is invalid.',
+                'errors'  => [
+                    'amount' => ['The amount field format is invalid.'],
+                ],
+            ]);
     }
 }

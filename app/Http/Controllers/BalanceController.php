@@ -9,7 +9,8 @@ class BalanceController extends Controller
 {
     public function __invoke(int $user_id): JsonResponse
     {
-        $userFinances = UserFinances::find($user_id);
+        /** @var UserFinances|null $userFinances */
+        $userFinances = UserFinances::query()->find($user_id);
 
         if (!$userFinances) {
             return response()->json(['error' => 'User not found'], 404);

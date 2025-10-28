@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\UserFinances;
 use Database\Factories\UserFinancesFactory;
 use Tests\TestCase;
 
@@ -36,10 +35,19 @@ class DepositTest extends TestCase
             'comment' => 'Первое пополнение',
         ]);
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'transaction_id',
+                'new_balance',
+            ])
+            ->assertJson([
+                'new_balance' => 100,
+            ]);
 
-        $user = UserFinances::find(999);
-        $this->assertEquals(100.00, $user->balance);
+        $this->assertDatabaseHas('user_finances', [
+            'id'      => 999,
+            'balance' => 100,
+        ]);
     }
 
     public function test_deposit_validation_error(): void
@@ -51,7 +59,14 @@ class DepositTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonStructure(['errors']);
+            ->assertExactJson([
+                'message' => 'The user id field must be at least 1. (and 2 more errors)',
+                'errors'  => [
+                    'amount'  => ['The amount field must be at least 0.01.'],
+                    'comment' => ['The comment field is required.'],
+                    'user_id' => ['The user id field must be at least 1.'],
+                ],
+            ]);
     }
 
     public function test_deposit_validation_error_if_amount_have_more_then_two_decimal_places(): void
@@ -63,6 +78,11 @@ class DepositTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonStructure(['errors']);
+            ->assertExactJson([
+                'message' => 'The amount field format is invalid.',
+                'errors'  => [
+                    'amount' => ['The amount field format is invalid.'],
+                ],
+            ]);
     }
 }

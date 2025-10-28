@@ -20,15 +20,17 @@ class TransferController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated) {
-            $fromUser = UserFinances::find($validated['from_user_id']);
-            $toUser = UserFinances::find($validated['to_user_id']);
+            /** @var UserFinances|null $fromUser */
+            $fromUser = UserFinances::query()->find($validated['from_user_id']);
+            /** @var UserFinances|null $toUser */
+            $toUser = UserFinances::query()->find($validated['to_user_id']);
 
             if (!$fromUser) {
                 return response()->json(['error' => 'From user not found'], 404);
             }
 
             if (!$toUser) {
-                $toUser = UserFinances::create(['id' => $validated['to_user_id']]);
+                $toUser = UserFinances::query()->create(['id' => $validated['to_user_id']]);
             }
 
             if ($fromUser->balance < $validated['amount']) {
@@ -41,17 +43,17 @@ class TransferController extends Controller
             $toUser->balance += $validated['amount'];
             $toUser->save();
 
-            Transaction::create([
+            Transaction::query()->create([
                 'user_id' => $validated['from_user_id'],
                 'amount'  => -$validated['amount'],
-                'status'  => 'transfer_out',
+                'status'  => Transaction::STATUS_TRANSFER_OUT,
                 'comment' => $validated['comment'],
             ]);
 
-            Transaction::create([
+            Transaction::query()->create([
                 'user_id' => $validated['to_user_id'],
                 'amount'  => $validated['amount'],
-                'status'  => 'transfer_in',
+                'status'  => Transaction::STATUS_TRANSFER_IN,
                 'comment' => $validated['comment'],
             ]);
 
